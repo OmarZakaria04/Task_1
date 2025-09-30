@@ -16,6 +16,15 @@ const perkSchema = Joi.object({
 
 }); 
 
+// validation schema for updating a perk (all fields optional for PATCH)
+const updatePerkSchema = Joi.object({
+  title: Joi.string().min(2),
+  description: Joi.string().allow(''),
+  category: Joi.string().valid('food', 'tech', 'travel', 'fitness', 'other'),
+  discountPercent: Joi.number().min(0).max(100),
+  merchant: Joi.string().allow('')
+});
+
   
 
 // Filter perks by exact title match if title query parameter is provided 
@@ -70,7 +79,27 @@ export async function createPerk(req, res, next) {
 // TODO
 // Update an existing perk by ID and validate only the fields that are being updated 
 export async function updatePerk(req, res, next) {
-  
+  try {
+    // Validate the request body against the update schema
+    const { error, value } = updatePerkSchema.validate(req.body);
+    if (error) {
+      return res.status(400).json({ message: error.message });
+    }
+
+    // Find by ID and update, returning the new document
+    const updatedPerk = await Perk.findByIdAndUpdate(req.params.id, value, { new: true, runValidators: true });
+    if (!updatedPerk) {
+      return res.status(404).json({ message: 'Perk not found' });
+    }
+
+    res.status(200).json({ perk: updatedPerk });
+  } catch (err) {
+    // Handle duplicate key error for the title/merchant compound index
+    if (err.code === 11000) {
+      return res.status(409).json({ message: 'A perk with this title already exists for this merchant.' });
+    }
+    next(err);
+  }
 }
 
 

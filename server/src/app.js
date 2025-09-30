@@ -1,5 +1,6 @@
 import express from 'express';
-import morgan from 'morgan';
+import morgan from 'morgan';// use morgan for logging
+
 import perkRoutes from './routes/perks.js';
 
 const app = express();
